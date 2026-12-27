@@ -78,7 +78,7 @@
 
 <div id="setupBox" class="setup-box">
   <h3>⚙️ Setup Required</h3>
-    <p>Replace <code>YOUR_APPS_SCRIPT_URL</code> and <code>YOUR_ADMIN_PASSWORD</code> in this file to get started.<br>See the README.md for full setup instructions.</p>
+  <p>Replace <code>YOUR_APPS_SCRIPT_URL</code> and <code>YOUR_ADMIN_PASSWORD</code> in this file to get started.<br>See the README.md for full setup instructions.</p>
 </div>
 
 <div class="controls">
@@ -146,6 +146,7 @@
 // STEP 1: Paste your Google Apps Script Web App URL here
 // ============================================================
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby666RHCfkFAoe3ZeLgYI_Nr94Sj_JUn65ydkhrb_ObWxOyHIp6Keh0MW4uRK3MdCtm_w/exec";
+
 // ============================================================
 // STEP 2: Set your admin password
 // ============================================================
@@ -246,6 +247,12 @@ function openEdit(p) {
 
 function closeProduct() { document.getElementById("productOverlay").classList.remove("show"); }
 
+async function scriptRequest(params) {
+  const url = APPS_SCRIPT_URL + "?" + new URLSearchParams(params).toString();
+  const res = await fetch(url);
+  return await res.json();
+}
+
 async function saveProduct() {
   const name = document.getElementById("pName").value.trim();
   const category = document.getElementById("pCat").value;
@@ -255,12 +262,10 @@ async function saveProduct() {
   if (!name || !category || !price) { errEl.textContent = "Please fill in Name, Category and Price."; errEl.style.display = "block"; return; }
   if (isNaN(Number(price)) || Number(price) < 0) { errEl.textContent = "Please enter a valid price."; errEl.style.display = "block"; return; }
   errEl.style.display = "none";
-  const action = editingId ? "updateProduct" : "addProduct";
-  const body = { action, name, category, price: Number(price), description };
-  if (editingId) body.id = editingId;
+  const params = { action: editingId ? "updateProduct" : "addProduct", name, category, price: Number(price), description };
+  if (editingId) params.id = editingId;
   try {
-    const res = await fetch(APPS_SCRIPT_URL, { method: "POST", body: JSON.stringify(body) });
-    const data = await res.json();
+    const data = await scriptRequest(params);
     if (data.success) {
       closeProduct();
       showToast(editingId ? "Product updated!" : "Product added!");
@@ -272,8 +277,7 @@ async function saveProduct() {
 async function deleteProduct(id) {
   if (!confirm("Remove this product?")) return;
   try {
-    const res = await fetch(APPS_SCRIPT_URL, { method: "POST", body: JSON.stringify({ action: "deleteProduct", id }) });
-    const data = await res.json();
+    const data = await scriptRequest({ action: "deleteProduct", id });
     if (data.success) { showToast("Product removed!"); await loadProducts(); }
   } catch (e) { alert("Error removing product."); }
 }
