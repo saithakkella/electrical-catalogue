@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Product Catalogue</title>
+<style>
+  :root {
+    --bg: #f5f5f0; --surface: #fff; --surface2: #f9f9f6;
+    --border: #e0ddd6; --accent: #2563eb; --accent-light: #eff6ff;
+    --text: #1a1a1a; --muted: #6b7280; --danger: #dc2626;
+    --success: #16a34a; --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+  .logo { font-size: 1.3rem; font-weight: 700; letter-spacing: -.02em; }
+  .logo span { color: var(--accent); }
+  .subtitle { font-size: .82rem; color: var(--muted); margin-top: 2px; }
+  .controls { padding: 20px 24px 10px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .search-wrap { flex: 1; min-width: 200px; position: relative; }
+  .search-wrap input { width: 100%; padding: 10px 14px 10px 38px; border: 1px solid var(--border); border-radius: 8px; font-size: .9rem; background: var(--surface); outline: none; }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: .9rem; }
+  select { padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: .9rem; background: var(--surface); cursor: pointer; outline: none; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; padding: 16px 24px 100px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; transition: box-shadow .2s; position: relative; }
+  .card:hover { box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+  .cat-badge { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); background: var(--accent-light); border-radius: 4px; padding: 2px 7px; display: inline-block; margin-bottom: 10px; }
+  .card-name { font-size: 1rem; font-weight: 600; margin-bottom: 6px; }
+  .card-desc { font-size: .84rem; color: var(--muted); margin-bottom: 14px; line-height: 1.5; }
+  .card-price { font-size: 1.3rem; font-weight: 700; color: var(--success); }
+  .card-price span { font-size: .8rem; font-weight: 400; color: var(--muted); }
+  .card-actions { display: none; gap: 8px; margin-top: 14px; }
+  .card:hover .card-actions { display: flex; }
+  .btn { padding: 7px 14px; border-radius: 7px; border: none; font-size: .82rem; font-weight: 600; cursor: pointer; transition: opacity .15s; }
+  .btn:hover { opacity: .85; }
+  .be { background: var(--accent-light); color: var(--accent); }
+  .bd { background: #fee2e2; color: var(--danger); }
+  .bp { background: var(--accent); color: #fff; }
+  .bs { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+  .empty { text-align: center; padding: 60px 24px; color: var(--muted); grid-column: 1/-1; }
+  .empty svg { width: 48px; height: 48px; margin: 0 auto 12px; display: block; opacity: .3; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .overlay.show { display: flex; }
+  .modal { background: var(--surface); border-radius: var(--radius); padding: 28px; width: 100%; max-width: 440px; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  .modal h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 20px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: .82rem; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+  .field input, .field select, .field textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: .9rem; font-family: inherit; outline: none; }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+  .field textarea { resize: vertical; min-height: 80px; }
+  .mf { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+  .err { color: var(--danger); font-size: .82rem; margin-bottom: 10px; display: none; }
+  .admin-btn { position: fixed; bottom: 20px; right: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 50px; padding: 10px 18px; font-size: .82rem; font-weight: 600; color: var(--muted); cursor: pointer; box-shadow: 0 2px 12px rgba(0,0,0,.12); z-index: 50; display: none; }
+  .admin-btn:hover { background: var(--border); }
+  #adminBadge { display: none; font-size: .75rem; font-weight: 600; color: var(--accent); background: var(--accent-light); border-radius: 20px; padding: 4px 10px; }
+  .add-fab { position: fixed; bottom: 20px; left: 20px; background: var(--accent); color: #fff; border: none; border-radius: 50px; padding: 12px 22px; font-size: .9rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 16px rgba(37,99,235,.4); z-index: 50; display: none; }
+  .add-fab:hover { background: #1d4ed8; }
+  .loading { text-align: center; padding: 60px; color: var(--muted); grid-column: 1/-1; }
+  .setup-box { background: #fef3c7; border: 1px solid #f59e0b; border-radius: var(--radius); padding: 20px; margin: 20px 24px; display: none; }
+  .setup-box h3 { font-size: .95rem; font-weight: 700; color: #92400e; margin-bottom: 8px; }
+  .setup-box p { font-size: .84rem; color: #78350f; line-height: 1.6; }
+  .setup-box code { background: #fde68a; padding: 1px 5px; border-radius: 3px; font-size: .82rem; }
+  .toast { position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); background: #1a1a1a; color: #fff; padding: 10px 20px; border-radius: 50px; font-size: .85rem; font-weight: 500; z-index: 200; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">My Product <span>Catalogue</span></div>
+    <div class="subtitle">Browse our collection</div>
+  </div>
+  <span id="adminBadge">&#128274; Admin</span>
+</header>
+
+<div id="setupBox" class="setup-box">
+  <h3>⚙️ Setup Required</h3>
+  <p>Replace <code>https://script.google.com/macros/s/AKfycbyqWGtzsCvtyxwCoKN6_nG72Q-1yRn8kHQy66nGJMbBeu90naBxkLKWBz6KnC82Lg1v0g/exec</code> and <code>iamadmin</code> in this file to get started.<br>See the README.md for full setup instructions.</p>
+</div>
+
+<div class="controls">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Search products..." oninput="renderProducts()">
+  </div>
+  <select id="catFilter" onchange="renderProducts()">
+    <option value="">All Categories</option>
+  </select>
+</div>
+
+<div class="grid" id="grid">
+  <div class="loading">Loading products…</div>
+</div>
+
+<button class="add-fab" id="addFab" onclick="openAdd()">+ Add Product</button>
+<button class="admin-btn" id="adminToggleBtn" onclick="toggleAdminLogin()">&#128274; Admin</button>
+
+<!-- Product Modal -->
+<div class="overlay" id="productOverlay" onclick="closeProduct()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h2 id="modalTitle">Add Product</h2>
+    <div class="err" id="productErr"></div>
+    <div class="field"><label>Product Name *</label><input id="pName" placeholder="e.g. LED Ceiling Light"></div>
+    <div class="field">
+      <label>Category *</label>
+      <select id="pCat">
+        <option value="">Select category...</option>
+        <option>Lighting</option>
+        <option>Fans</option>
+        <option>Wiring</option>
+        <option>Switches & Sockets</option>
+        <option>MCB & Distribution</option>
+        <option>Cables</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="field"><label>Price (₹) *</label><input id="pPrice" type="number" min="0" placeholder="e.g. 850"></div>
+    <div class="field"><label>Description</label><textarea id="pDesc" placeholder="Optional details..."></textarea></div>
+    <div class="mf">
+      <button class="btn bs" onclick="closeProduct()">Cancel</button>
+      <button class="btn bp" onclick="saveProduct()">Save Product</button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Login Modal -->
+<div class="overlay" id="loginOverlay" onclick="closeLogin()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h2>Admin Login</h2>
+    <div class="err" id="loginErr"></div>
+    <div class="field"><label>Password</label><input id="pwInput" type="password" placeholder="Enter admin password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="mf">
+      <button class="btn bs" onclick="closeLogin()">Cancel</button>
+      <button class="btn bp" onclick="doLogin()">Login</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// STEP 1: Paste your Google Apps Script Web App URL here
+// ============================================================
+const APPS_SCRIPT_URL = "YOUR_APPS_SCRIPT_URL";
+
+// ============================================================
+// STEP 2: Set your admin password
+// ============================================================
+const ADMIN_PASSWORD = "YOUR_ADMIN_PASSWORD";
+
+// ============================================================
+
+const configured = APPS_SCRIPT_URL !== "YOUR_APPS_SCRIPT_URL";
+if (!configured) document.getElementById("setupBox").style.display = "block";
+
+let isAdmin = false, allProducts = [], editingId = null;
+
+// Show admin button if ?admin=true in URL
+if (new URLSearchParams(window.location.search).get('admin') === 'true') {
+  document.getElementById('adminToggleBtn').style.display = 'block';
+}
+
+// ---- Fetch products from Apps Script ----
+async function loadProducts() {
+  if (!configured) { document.getElementById("grid").innerHTML = '<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 7H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/><path d="M16 3H8a2 2 0 00-2 2v2h12V5a2 2 0 00-2-2z"/></svg>Setup required — see instructions above.</div>'; return; }
+  try {
+    const res = await fetch(APPS_SCRIPT_URL + "?action=getProducts");
+    const data = await res.json();
+    allProducts = data.products || [];
+    populateCategories();
+    renderProducts();
+  } catch (e) {
+    document.getElementById("grid").innerHTML = '<div class="empty">Could not load products. Check your Apps Script URL.</div>';
+  }
+}
+
+function populateCategories() {
+  const cats = [...new Set(allProducts.map(p => p.category).filter(Boolean))].sort();
+  const sel = document.getElementById("catFilter");
+  sel.innerHTML = '<option value="">All Categories</option>';
+  cats.forEach(c => { const o = document.createElement("option"); o.value = c; o.textContent = c; sel.appendChild(o); });
+}
+
+function renderProducts() {
+  const q = document.getElementById("searchInput").value.toLowerCase();
+  const cat = document.getElementById("catFilter").value;
+  const filtered = allProducts.filter(p =>
+    (!q || p.name.toLowerCase().includes(q) || (p.description||"").toLowerCase().includes(q)) &&
+    (!cat || p.category === cat)
+  );
+  const grid = document.getElementById("grid");
+  if (!filtered.length) {
+    grid.innerHTML = '<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 7H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/><path d="M16 3H8a2 2 0 00-2 2v2h12V5a2 2 0 00-2-2z"/></svg>' + (q||cat ? "No products match." : (isAdmin ? "No products yet — add your first one!" : "No products available.")) + '</div>';
+    return;
+  }
+  grid.innerHTML = "";
+  filtered.forEach(p => {
+    const card = document.createElement("div"); card.className = "card";
+    const badge = document.createElement("div"); badge.className = "cat-badge"; badge.textContent = p.category || "General";
+    const name = document.createElement("div"); name.className = "card-name"; name.textContent = p.name;
+    const desc = document.createElement("div"); desc.className = "card-desc"; desc.textContent = p.description || "";
+    const price = document.createElement("div"); price.className = "card-price"; price.innerHTML = "₹" + Number(p.price).toLocaleString("en-IN") + ' <span>per unit</span>';
+    card.appendChild(badge); card.appendChild(name);
+    if (p.description) card.appendChild(desc);
+    card.appendChild(price);
+    if (isAdmin) {
+      const actions = document.createElement("div"); actions.className = "card-actions";
+      const editBtn = document.createElement("button"); editBtn.className = "btn be"; editBtn.textContent = "✏️ Edit";
+      editBtn.onclick = () => openEdit(p);
+      const delBtn = document.createElement("button"); delBtn.className = "btn bd"; delBtn.textContent = "🗑 Remove";
+      delBtn.onclick = () => deleteProduct(p.id);
+      actions.appendChild(editBtn); actions.appendChild(delBtn);
+      card.appendChild(actions);
+    }
+    grid.appendChild(card);
+  });
+}
+
+// ---- Product modal ----
+function openAdd() {
+  editingId = null;
+  document.getElementById("modalTitle").textContent = "Add Product";
+  document.getElementById("pName").value = "";
+  document.getElementById("pCat").value = "";
+  document.getElementById("pPrice").value = "";
+  document.getElementById("pDesc").value = "";
+  document.getElementById("productErr").style.display = "none";
+  document.getElementById("productOverlay").classList.add("show");
+  document.getElementById("pName").focus();
+}
+
+function openEdit(p) {
+  editingId = p.id;
+  document.getElementById("modalTitle").textContent = "Edit Product";
+  document.getElementById("pName").value = p.name;
+  document.getElementById("pCat").value = p.category;
+  document.getElementById("pPrice").value = p.price;
+  document.getElementById("pDesc").value = p.description || "";
+  document.getElementById("productErr").style.display = "none";
+  document.getElementById("productOverlay").classList.add("show");
+  document.getElementById("pName").focus();
+}
+
+function closeProduct() { document.getElementById("productOverlay").classList.remove("show"); }
+
+async function saveProduct() {
+  const name = document.getElementById("pName").value.trim();
+  const category = document.getElementById("pCat").value;
+  const price = document.getElementById("pPrice").value.trim();
+  const description = document.getElementById("pDesc").value.trim();
+  const errEl = document.getElementById("productErr");
+  if (!name || !category || !price) { errEl.textContent = "Please fill in Name, Category and Price."; errEl.style.display = "block"; return; }
+  if (isNaN(Number(price)) || Number(price) < 0) { errEl.textContent = "Please enter a valid price."; errEl.style.display = "block"; return; }
+  errEl.style.display = "none";
+  const action = editingId ? "updateProduct" : "addProduct";
+  const body = { action, name, category, price: Number(price), description };
+  if (editingId) body.id = editingId;
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, { method: "POST", body: JSON.stringify(body) });
+    const data = await res.json();
+    if (data.success) {
+      closeProduct();
+      showToast(editingId ? "Product updated!" : "Product added!");
+      await loadProducts();
+    } else { errEl.textContent = data.error || "Something went wrong."; errEl.style.display = "block"; }
+  } catch (e) { errEl.textContent = "Network error. Please try again."; errEl.style.display = "block"; }
+}
+
+async function deleteProduct(id) {
+  if (!confirm("Remove this product?")) return;
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, { method: "POST", body: JSON.stringify({ action: "deleteProduct", id }) });
+    const data = await res.json();
+    if (data.success) { showToast("Product removed!"); await loadProducts(); }
+  } catch (e) { alert("Error removing product."); }
+}
+
+// ---- Admin login ----
+window.toggleAdminLogin = function() {
+  if (isAdmin) { logout(); return; }
+  document.getElementById("pwInput").value = "";
+  document.getElementById("loginErr").style.display = "none";
+  document.getElementById("loginOverlay").classList.add("show");
+  setTimeout(() => document.getElementById("pwInput").focus(), 100);
+};
+
+function closeLogin() { document.getElementById("loginOverlay").classList.remove("show"); }
+
+function doLogin() {
+  const pw = document.getElementById("pwInput").value;
+  if (pw === ADMIN_PASSWORD) {
+    isAdmin = true;
+    closeLogin();
+    document.getElementById("adminBadge").style.display = "inline";
+    document.getElementById("adminToggleBtn").textContent = "\uD83D\uDD13 Logout";
+    document.getElementById("addFab").style.display = "block";
+    renderProducts();
+    showToast("Welcome, Admin!");
+  } else {
+    document.getElementById("loginErr").textContent = "Incorrect password.";
+    document.getElementById("loginErr").style.display = "block";
+  }
+}
+
+function logout() {
+  isAdmin = false;
+  document.getElementById("adminBadge").style.display = "none";
+  document.getElementById("adminToggleBtn").textContent = "\uD83D\uDD12 Admin";
+  document.getElementById("addFab").style.display = "none";
+  renderProducts();
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2500);
+}
+
+loadProducts();
+</script>
+</body>
+</html>
